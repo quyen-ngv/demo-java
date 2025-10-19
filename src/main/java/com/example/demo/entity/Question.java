@@ -1,11 +1,17 @@
 package com.example.demo.entity;
 
 import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
 @Table(name = "questions")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Question {
     
     @Id
@@ -102,118 +108,27 @@ public class Question {
         }
     }
     
-    // Constructors
-    public Question() {
+    // Custom constructor for creating question with basic info
+    public Question(String questionText, QuestionType questionType, User user) {
+        this.questionText = questionText;
+        this.questionType = questionType;
+        this.user = user;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
     
-    public Question(String questionText, QuestionType questionType, User user) {
-        this();
-        this.questionText = questionText;
-        this.questionType = questionType;
-        this.user = user;
+    @PrePersist
+    public void prePersist() {
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+        if (this.updatedAt == null) {
+            this.updatedAt = LocalDateTime.now();
+        }
     }
     
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = LocalDateTime.now();
-    }
-    
-    // Getters and Setters
-    public Long getId() {
-        return id;
-    }
-    
-    public void setId(Long id) {
-        this.id = id;
-    }
-    
-    public String getQuestionText() {
-        return questionText;
-    }
-    
-    public void setQuestionText(String questionText) {
-        this.questionText = questionText;
-    }
-    
-    public QuestionType getQuestionType() {
-        return questionType;
-    }
-    
-    public void setQuestionType(QuestionType questionType) {
-        this.questionType = questionType;
-    }
-    
-    public String getCorrectAnswer() {
-        return correctAnswer;
-    }
-    
-    public void setCorrectAnswer(String correctAnswer) {
-        this.correctAnswer = correctAnswer;
-    }
-    
-    public String getExplanation() {
-        return explanation;
-    }
-    
-    public void setExplanation(String explanation) {
-        this.explanation = explanation;
-    }
-    
-    public Difficulty getDifficulty() {
-        return difficulty;
-    }
-    
-    public void setDifficulty(Difficulty difficulty) {
-        this.difficulty = difficulty;
-    }
-    
-    public List<String> getTags() {
-        return tags;
-    }
-    
-    public void setTags(List<String> tags) {
-        this.tags = tags;
-    }
-    
-    public User getUser() {
-        return user;
-    }
-    
-    public void setUser(User user) {
-        this.user = user;
-    }
-    
-    public Quiz getQuiz() {
-        return quiz;
-    }
-    
-    public void setQuiz(Quiz quiz) {
-        this.quiz = quiz;
-    }
-    
-    public List<QuestionOption> getOptions() {
-        return options;
-    }
-    
-    public void setOptions(List<QuestionOption> options) {
-        this.options = options;
-    }
-    
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-    
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-    
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-    
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
     }
 }
