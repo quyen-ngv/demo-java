@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
 import com.example.demo.dto.CreateQuestionRequest;
+import com.example.demo.dto.UpdateQuestionRequest;
 import com.example.demo.dto.QuestionOptionDto;
 import com.example.demo.dto.QuestionResponse;
 import com.example.demo.entity.*;
@@ -98,6 +99,135 @@ public class QuestionService {
             .orElseThrow(() -> new RuntimeException("Question not found or access denied"));
         
         return mapToResponse(question);
+    }
+    
+    public QuestionResponse updateQuestion(Long questionId, UpdateQuestionRequest request, Long userId) {
+        // Validate user exists
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        // Find existing question and validate ownership
+        Question existingQuestion = questionRepository.findByIdAndUser(questionId, user)
+            .orElseThrow(() -> new RuntimeException("Question not found or access denied"));
+        
+        // Validate quiz if provided
+        Quiz quiz = null;
+        if (request.getQuizId() != null) {
+            quiz = quizRepository.findByIdAndUser(request.getQuizId(), user)
+                .orElseThrow(() -> new RuntimeException("Quiz not found or access denied"));
+        }
+        
+        // Update fields if provided
+        if (request.getQuestionText() != null && !request.getQuestionText().trim().isEmpty()) {
+            existingQuestion.setQuestionText(request.getQuestionText());
+        }
+        
+        if (request.getQuestionType() != null) {
+            Question.QuestionType questionType = Question.QuestionType.fromValue(request.getQuestionType());
+            existingQuestion.setQuestionType(questionType);
+            
+            // Validate question data with new type
+            validateUpdateQuestionData(request, questionType);
+        }
+        
+        if (request.getCorrectAnswer() != null) {
+            existingQuestion.setCorrectAnswer(request.getCorrectAnswer());
+        }
+        
+        if (request.getExplanation() != null) {
+            existingQuestion.setExplanation(request.getExplanation());
+        }
+        
+        if (request.getTags() != null) {
+            existingQuestion.setTags(request.getTags());
+        }
+        
+        if (request.getDifficulty() != null) {
+            existingQuestion.setDifficulty(Question.Difficulty.fromValue(request.getDifficulty()));
+        }
+        
+        if (quiz != null) {
+            existingQuestion.setQuiz(quiz);
+        }
+        
+        // Update options if provided
+        if (request.getOptions() != null) {
+            // Clear existing options
+            existingQuestion.getOptions().clear();
+            
+            // Add new options
+            List<QuestionOption> newOptions = new ArrayList<>();
+            for (QuestionOptionDto optionDto : request.getOptions()) {
+                QuestionOption option = new QuestionOption();
+                option.setOptionText(optionDto.getOptionText());
+                option.setIsCorrect(optionDto.getIsCorrect());
+                option.setQuestion(existingQuestion);
+                newOptions.add(option);
+            }
+            existingQuestion.setOptions(newOptions);
+        }
+        
+        // Validate the updated question
+        if (request.getQuestionType() != null || request.getOptions() != null) {
+            validateCompleteQuestion(existingQuestion);
+        }
+        
+        // Save updated question
+        Question updatedQuestion = questionRepository.save(existingQuestion);
+        
+        return mapToResponse(updatedQuestion);
+    }
+    
+    private void validateUpdateQuestionData(UpdateQuestionRequest request, Question.QuestionType questionType) {
+        switch (questionType) {
+            case MULTIPLE_CHOICE:
+                if (request.getOptions() != null) {
+                    if (request.getOptions().isEmpty()) {
+                        throw new IllegalArgumentException("Multiple choice questions must have options");
+                    }
+                    
+                    long correctCount = request.getOptions().stream()
+                        .mapToLong(option -> option.getIsCorrect() ? 1 : 0)
+                        .sum();
+                    
+                    if (correctCount == 0) {
+                        throw new IllegalArgumentException("Multiple choice questions must have at least one correct option");
+                    }
+                }
+                break;
+                
+            case PRONUNCIATION:
+            case FILL_IN_THE_BLANK:
+                if (request.getCorrectAnswer() != null && request.getCorrectAnswer().trim().isEmpty()) {
+                    throw new IllegalArgumentException(questionType.getValue() + " questions must have a correct answer");
+                }
+                break;
+        }
+    }
+    
+    private void validateCompleteQuestion(Question question) {
+        switch (question.getQuestionType()) {
+            case MULTIPLE_CHOICE:
+                if (question.getOptions() == null || question.getOptions().isEmpty()) {
+                    throw new IllegalArgumentException("Multiple choice questions must have options");
+                }
+                
+                long correctCount = question.getOptions().stream()
+                    .mapToLong(option -> option.getIsCorrect() ? 1 : 0)
+                    .sum();
+                
+                if (correctCount == 0) {
+                    throw new IllegalArgumentException("Multiple choice questions must have at least one correct option");
+                }
+                break;
+                
+            case PRONUNCIATION:
+            case FILL_IN_THE_BLANK:
+                if (question.getCorrectAnswer() == null || question.getCorrectAnswer().trim().isEmpty()) {
+                    throw new IllegalArgumentException(question.getQuestionType().getValue() + " questions must have a correct answer");
+                }
+                break;
+        }
     }
     
     private void validateQuestionData(CreateQuestionRequest request, Question.QuestionType questionType) {

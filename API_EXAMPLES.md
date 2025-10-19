@@ -76,9 +76,60 @@ User-Id: 1
 User-Id: 1
 ```
 
+### 4. Update Question
+**PUT** `/api/questions/{questionId}`
+
+#### Headers
+```
+Content-Type: application/json
+User-Id: 1
+```
+
+#### Example 1: Update Question Text and Difficulty
+```json
+{
+  "question_text": "What is the correct pronunciation of 'schedule' in American English?",
+  "difficulty": "easy"
+}
+```
+
+#### Example 2: Update Question Type and Options
+```json
+{
+  "question_type": "multiple_choice",
+  "options": [
+    {
+      "option_text": "/ˈskedjuːl/ (American)",
+      "is_correct": true
+    },
+    {
+      "option_text": "/ˈʃedjuːl/ (British)",
+      "is_correct": false
+    },
+    {
+      "option_text": "/ˈʃɛdʒuːl/",
+      "is_correct": false
+    }
+  ],
+  "explanation": "In American English, 'schedule' is typically pronounced with /sk/ sound"
+}
+```
+
+#### Example 3: Update All Fields
+```json
+{
+  "question_text": "How do you pronounce 'water' in American English?",
+  "question_type": "pronunciation",
+  "correct_answer": "/ˈwɔːtər/",
+  "explanation": "The 't' in 'water' is often pronounced as a flap /ɾ/ in American English",
+  "tags": ["pronunciation", "american-english", "phonetics"],
+  "difficulty": "medium"
+}
+```
+
 ## Response Format
 
-### Success Response (201 Created)
+### Success Response (201 Created for POST, 200 OK for PUT)
 ```json
 {
   "question_id": "1",
@@ -120,6 +171,15 @@ User-Id: 1
 }
 ```
 
+### Error Response (404 Not Found)
+```json
+{
+  "message": "Question not found or access denied",
+  "status": 404,
+  "timestamp": "2024-01-15T10:30:00"
+}
+```
+
 ## Features Implemented
 
 ✅ **All Required Fields**: question_text, question_type with validation  
@@ -130,6 +190,8 @@ User-Id: 1
 ✅ **Multiple Choice Support**: Options with correct/incorrect flags  
 ✅ **Multiple Question Types**: multiple_choice, pronunciation, fill_in_the_blank  
 ✅ **Performance**: Optimized for <1s response time  
+✅ **Question Updates**: Full CRUD operations with partial updates  
+✅ **Ownership Validation**: Users can only edit their own questions  
 ✅ **Additional Features**: Tags, difficulty levels, explanations
 
 ## Database Access
